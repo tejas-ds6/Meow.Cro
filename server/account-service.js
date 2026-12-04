@@ -487,14 +487,14 @@ export function createAccountService({ database, emailService, environment }) {
       const result = await client.query(
         `INSERT INTO orders (
           id, number, customer_id, customer_email, name, phone, address, city, pin, note, items,
-          subtotal, shipping, total, payment_method, payment_status, razorpay_order_id, checkout_key
-        ) VALUES ($1, $2, $3, LOWER(BTRIM($4)), $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
+          subtotal, shipping, discount, total, payment_method, payment_status, razorpay_order_id, checkout_key
+        ) VALUES ($1, $2, $3, LOWER(BTRIM($4)), $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19)
         ON CONFLICT (checkout_key) WHERE checkout_key IS NOT NULL DO NOTHING
         RETURNING *`,
         [
           id, order.number, customerId, order.email, order.name, order.phone, order.address, order.city, order.pin,
-          order.note || "", JSON.stringify(order.items), order.subtotal, order.shipping, order.total,
-          order.payment, paymentStatus, razorpayOrderId, idempotencyKey
+          order.note || "", JSON.stringify(order.items), order.subtotal, order.shipping, order.discount || 0,
+          order.total, order.payment, paymentStatus, razorpayOrderId, idempotencyKey
         ]
       );
       if (!result.rows[0] && idempotencyKey) {

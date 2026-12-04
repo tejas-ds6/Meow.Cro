@@ -17,6 +17,7 @@ import {
 } from "./server/order-email.js";
 import { createNimbusPostService, NimbusPostError } from "./server/nimbuspost-service.js";
 import { products } from "./public/catalog.js";
+import { calculateCouponDiscount } from "./public/checkout-coupons.js";
 import { createOrderNumber, createRazorpayService, PaymentVerificationError } from "./server/payment-service.js";
 import { emailAddress, photoAttachment, text } from "./server/validation.js";
 
@@ -255,6 +256,10 @@ function checkoutOrderValues(body, payment) {
     return { id, name: product.name, image: product.image, qty, unitPrice: product.price };
   });
   const subtotal = items.reduce((sum, item) => sum + item.qty * item.unitPrice, 0);
+  const itemCount = items.reduce((sum, item) => sum + item.qty, 0);
+  const couponCode = body.couponCode ?? "";
+  if (typeof couponCode !== "string") throw new Error("Choose a valid coupon.");
+  const discount = calculateCouponDiscount(couponCode, subtotal, itemCount);
   const shipping = subtotal > 599 ? 0 : 29;
   const phone = validatePhone(body.phone);
   const pin = text(body.pin, "PIN code", { max: 6 });
@@ -272,7 +277,9 @@ function checkoutOrderValues(body, payment) {
     items,
     subtotal,
     shipping,
-    total: subtotal + shipping
+    couponCode,
+    discount,
+    total: subtotal - discount + shipping
   };
 }
 

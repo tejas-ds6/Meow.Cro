@@ -1,9 +1,16 @@
 import { getProduct, imageUrl, products } from "./catalog.js?v=flat-products-20261104";
+import { calculateCouponDiscount, checkoutCoupons, couponIneligibility } from "./checkout-coupons.js";
 import { createCartStore } from "./cart-store.js";
 import { tabSessionHeaders, tabSessionId } from "./tab-session.js?v=tab-session-20261106";
 
-const formatPrice = (amount) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(amount);
+const formatPrice = (amount) => new Intl.NumberFormat("en-IN", {
+  style: "currency",
+  currency: "INR",
+  maximumFractionDigits: 2,
+  minimumFractionDigits: Number.isInteger(amount) ? 0 : 2
+}).format(amount);
 const orderStorageKey = "crosia-last-order";
+let selectedCouponCode = "";
 const browserStorage = {
   getItem(key) {
     return window.localStorage.getItem(key);
@@ -142,6 +149,65 @@ function observeReveals(root = document) {
   items.forEach((item) => observer.observe(item));
 }
 
+function initializeHomePosterCarousel() {
+  const dialog = document.querySelector("[data-sale-poster-dialog]");
+  const carousel = document.querySelector("[data-poster-carousel]");
+  if (!dialog || !carousel) return;
+
+  const slides = [...carousel.querySelectorAll("[data-poster-slide]")];
+  const indicators = [...carousel.querySelectorAll("[data-poster-index]")];
+  if (slides.length < 2) return;
+
+  let activeIndex = 0;
+  let timer;
+  const showSlide = (index) => {
+    activeIndex = (index + slides.length) % slides.length;
+    slides.forEach((slide, slideIndex) => {
+      slide.hidden = slideIndex !== activeIndex;
+      slide.setAttribute("aria-hidden", String(slideIndex !== activeIndex));
+    });
+    indicators.forEach((indicator, indicatorIndex) => {
+      if (indicatorIndex === activeIndex) indicator.setAttribute("aria-current", "true");
+      else indicator.removeAttribute("aria-current");
+    });
+  };
+  const stop = () => window.clearInterval(timer);
+  const start = () => {
+    stop();
+    if (!dialog.matches(":hover") && !carousel.contains(document.activeElement) &&
+      !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      timer = window.setInterval(() => showSlide(activeIndex + 1), 6000);
+    }
+  };
+
+  carousel.querySelector("[data-poster-previous]")?.addEventListener("click", () => {
+    showSlide(activeIndex - 1);
+    start();
+  });
+  carousel.querySelector("[data-poster-next]")?.addEventListener("click", () => {
+    showSlide(activeIndex + 1);
+    start();
+  });
+  indicators.forEach((indicator) => indicator.addEventListener("click", () => {
+    showSlide(Number(indicator.dataset.posterIndex));
+    start();
+  }));
+  dialog.querySelector("[data-poster-close]")?.addEventListener("click", () => dialog.close());
+  dialog.addEventListener("click", (event) => {
+    if (event.target === dialog) dialog.close();
+  });
+  dialog.addEventListener("close", stop);
+  dialog.addEventListener("mouseenter", stop);
+  dialog.addEventListener("mouseleave", start);
+  carousel.addEventListener("focusin", stop);
+  carousel.addEventListener("focusout", (event) => {
+    if (!carousel.contains(event.relatedTarget)) start();
+  });
+  showSlide(activeIndex);
+  dialog.showModal();
+  start();
+}
+
 function renderProducts(filter = "All", sort = "popular", search = "") {
   document.querySelectorAll("[data-products]").forEach((container) => {
     const isFeatured = container.dataset.products === "featured";
@@ -193,11 +259,37 @@ function renderCart() {
 function renderCheckoutSummary() {
   const target = document.querySelector(".checkout-items");
   if (!target) return;
-  if (!cartStore.quantity()) {
+  const subtotal = cartStore.total();
+  const itemCount = cartStore.quantity();
+  const selectedCoupon = checkoutCoupons.find((coupon) => coupon.code === selectedCouponCode);
+  if (selectedCoupon && couponIneligibility(selectedCoupon, subtotal, itemCount)) {
+    selectedCouponCode = "";
+  }
+  const discount = selectedCouponCode
+    ? calculateCouponDiscount(selectedCouponCode, subtotal, itemCount)
+    : 0;
+  const couponOptions = document.querySelector(".coupon-options");
+  if (couponOptions) {
+    couponOptions.innerHTML = checkoutCoupons.map((coupon) => {
+      const selected = coupon.code === selectedCouponCode;
+      const reason = couponIneligibility(coupon, subtotal, itemCount);
+      const status = selected ? `Applied · Save ${formatPrice(discount)}` : reason || coupon.description;
+      const buttonText = selected ? "Remove" : reason ? "Not eligible" : "Apply";
+      return `<article class="coupon-option${selected ? " coupon-option-applied" : ""}"><div><strong>${coupon.title}</strong><span class="coupon-code">${coupon.code}</span><small>${status}</small></div><button type="button" data-coupon-code="${coupon.code}"${reason && !selected ? " disabled" : ""}>${buttonText}</button></article>`;
+    }).join("");
+  }
+  const discountRow = document.querySelector(".summary-discount");
+  if (discountRow) {
+    discountRow.hidden = discount === 0;
+    document.querySelector(".summary-discount-value").textContent =
+      `−${formatPrice(discount)}${selectedCouponCode ? ` · ${selectedCouponCode}` : ""}`;
+  }
+  if (!itemCount) {
     target.innerHTML = `<div class="checkout-empty"><span>✿</span><p>Your bag is taking a little nap.</p><a href="shop.html">Browse the little things →</a></div>`;
     document.querySelector(".place-order")?.setAttribute("disabled", "disabled");
     document.querySelector(".summary-subtotal").textContent = formatPrice(0);
     document.querySelector(".summary-grand-total").textContent = formatPrice(0);
+    document.querySelector(".summary-shipping").textContent = "Calculated at next step";
     return;
   }
   document.querySelector(".place-order")?.removeAttribute("disabled");
@@ -205,11 +297,10 @@ function renderCheckoutSummary() {
     const product = getProduct(item.id);
     return `<div class="checkout-line"><div class="checkout-line-image"><img src="${imageUrl(product.image, 190)}" alt="" loading="lazy"><span>${item.qty}</span></div><div class="checkout-line-name"><strong>${product.name}</strong><small>${product.color}</small></div><strong>${formatPrice(product.price * item.qty)}</strong></div>`;
   }).join("");
-  const subtotal = cartStore.total();
   const shipping = subtotal > 599 ? 0 : 29;
   document.querySelector(".summary-subtotal").textContent = formatPrice(subtotal);
   document.querySelector(".summary-shipping").textContent = shipping === 0 ? "On us ♡" : formatPrice(shipping);
-  document.querySelector(".summary-grand-total").textContent = formatPrice(subtotal + shipping);
+  document.querySelector(".summary-grand-total").textContent = formatPrice(subtotal - discount + shipping);
 }
 
 function addToCart(id) {
@@ -429,6 +520,7 @@ function initializeCheckout() {
     try {
       const paymentOrder = await postJson("/api/payments/razorpay/orders", {
         ...values,
+        couponCode: selectedCouponCode,
         items: cartStore.items.map(({ id, qty }) => ({ id, qty }))
       });
       await loadRazorpayCheckout();
@@ -630,6 +722,7 @@ function initializeSearch() {
 function initializeApp() {
   renderCart();
   renderConfirmation();
+  initializeHomePosterCarousel();
   if (document.querySelector("[data-products]")) initializeShop();
   initializeCheckout();
   initializeCustomRequest();
@@ -645,6 +738,13 @@ function initializeApp() {
   observeReveals();
 
   document.addEventListener("click", (event) => {
+    const couponButton = event.target.closest("[data-coupon-code]");
+    if (couponButton) {
+      const couponCode = couponButton.dataset.couponCode;
+      selectedCouponCode = selectedCouponCode === couponCode ? "" : couponCode;
+      renderCart();
+      return;
+    }
     const add = event.target.closest("[data-add]");
     if (add) {
       addToCart(add.dataset.add);

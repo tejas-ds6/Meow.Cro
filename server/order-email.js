@@ -23,6 +23,7 @@ export async function sendPaidOrderEmails(order, emailService, studioEmail) {
       ? ["", "Custom order details:", order.items[0].customDescription]
       : []),
     "",
+    order.discount ? `Coupon savings: −₹${order.discount}` : "",
     `Total: ₹${order.total}`,
     `Payment method: ${order.paymentMethod || "UPI"}`,
     `Payment status: ${order.paymentStatus || "Paid"}`,
@@ -49,6 +50,7 @@ export async function sendPaidOrderEmails(order, emailService, studioEmail) {
     ...items,
     "",
     `Subtotal: ₹${order.subtotal}`,
+    order.discount ? `Coupon savings: −₹${order.discount}` : "",
     `Shipping: ${order.shipping ? `₹${order.shipping}` : "Free"}`,
     `Order total: ₹${order.total}`,
     `Note: ${order.note || "None"}`

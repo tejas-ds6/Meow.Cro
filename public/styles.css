@@ -41,6 +41,24 @@ h1,h2,h3,p{margin-top:0}
 h1,h2{font-family:var(--serif);font-weight:500;letter-spacing:-.035em}
 h1 em,h2 em{color:var(--rust);font-weight:500}
 .hero{position:relative;min-height:min(645px,calc(100vh - 102px));height:610px;overflow:hidden;background:#eee5d7}
+.sale-poster-dialog{position:fixed;width:min(560px,calc(100vw - 24px));max-width:560px;max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);padding:0;overflow:visible;border:0;border-radius:4px;background:#780d09;color:#fff;box-shadow:0 20px 70px #1605048c}
+.sale-poster-dialog::backdrop{background:#211511b8;backdrop-filter:blur(4px)}
+.home-poster-carousel{position:relative;isolation:isolate;overflow:hidden;background:#780d09}
+.poster-slides{position:relative;height:min(133.333vw,calc(100dvh - 60px),720px);min-height:300px}
+.poster-slide{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden}
+.poster-slide[hidden]{display:none}
+.poster-backdrop{position:absolute;inset:0;overflow:hidden}
+.poster-backdrop img{width:100%;height:100%;object-fit:cover;filter:blur(24px) brightness(.62);transform:scale(1.06)}
+.poster-image{position:relative;z-index:1;width:auto;height:100%;max-width:100%;object-fit:contain;box-shadow:0 12px 40px #2b03038c}
+.poster-close{position:absolute;z-index:3;top:10px;right:10px;width:40px;height:40px;display:grid;place-items:center;border:1px solid #ffffffa6;border-radius:50%;background:#3a0808c9;color:#fff;font-size:28px;line-height:1;cursor:pointer}
+.poster-close:hover{background:#3a0808}
+.poster-arrow{position:absolute;z-index:2;top:50%;width:42px;height:42px;display:grid;place-items:center;border:1px solid #ffffff85;border-radius:50%;background:#3a080880;color:#fff;font-size:30px;line-height:1;cursor:pointer;transform:translateY(-50%);transition:background .2s}
+.poster-arrow:hover{background:#3a0808d9}
+.poster-previous{left:clamp(12px,4vw,48px)}
+.poster-next{right:clamp(12px,4vw,48px)}
+.poster-pagination{position:absolute;z-index:2;right:0;bottom:15px;left:0;display:flex;justify-content:center;gap:8px}
+.poster-pagination button{width:9px;height:9px;padding:0;border:1px solid #fff;border-radius:50%;background:#ffffff70;cursor:pointer}
+.poster-pagination button[aria-current=true]{background:#fff;transform:scale(1.2)}
 .hero-backdrop{position:absolute;inset:0;background:linear-gradient(90deg,#f4ecdf 0%,#f4ecdf 37%,#f2eadebf 52%,#f2eade00 76%),url("https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=1800&q=85") center 54%/cover;transform:scale(1.015)}
 .hero-copy{position:absolute;z-index:2;top:50%;left:clamp(28px,11.5vw,185px);width:min(440px,42vw);transform:translateY(-53%)}
 .hero-copy .eyebrow{margin-bottom:23px}
@@ -304,8 +322,22 @@ body.has-floating-checkout .toast-region{right:28px;bottom:88px;max-width:calc(1
 .summary-totals{padding-top:14px}
 .summary-totals>div{display:flex;justify-content:space-between;margin-bottom:10px;color:var(--muted);font-size:9px}
 .summary-totals strong{color:var(--ink);font-weight:600}
+.summary-totals .summary-discount{color:#58704c}
+.summary-totals .summary-discount strong{color:#58704c}
 .summary-totals .summary-total{padding-top:11px;border-top:1px solid #dfd5c8;color:var(--ink);font-size:11px}
 .summary-total strong{font-size:14px}
+.coupon-list{padding:15px 0 2px;border-bottom:1px solid #dfd5c8}
+.coupon-list h3{margin:0 0 9px;font-family:var(--serif);font-size:14px;font-weight:500}
+.coupon-options{display:grid;gap:8px}
+.coupon-option{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:9px;padding:9px;border:1px solid #dfd5c8;background:#fbf8f2}
+.coupon-option-applied{border-color:#9aa68b;background:#f3f5ed}
+.coupon-option>div{min-width:0;display:grid;gap:4px}
+.coupon-option>div>strong{font-size:9px}
+.coupon-code{color:var(--rust-dark);font-size:8px;font-weight:700;letter-spacing:.08em}
+.coupon-option small{color:var(--muted);font-size:8px;line-height:1.4}
+.coupon-option button{min-width:65px;padding:7px 9px;border:1px solid #cbbba9;border-radius:18px;background:transparent;color:var(--rust-dark);font-size:8px;font-weight:700;cursor:pointer}
+.coupon-option button:hover:not(:disabled){border-color:var(--rust);background:#fbf0e9}
+.coupon-option button:disabled{color:#a3978a;cursor:not-allowed}
 .summary-love{margin:19px -21px -20px;padding:14px 20px;background:#e5e5d5;color:#6f755e;font-size:9px}
 .summary-love span{margin-right:8px;color:var(--rust)}
 .checkout-empty{padding:28px 10px;text-align:center}

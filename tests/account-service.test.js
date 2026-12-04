@@ -121,7 +121,7 @@ function createOrderMemoryDatabase() {
   function recordOrder(values) {
     const [
       id, number, customer_id, customer_email, name, phone, address, city, pin, note, items,
-      subtotal, shipping, total, payment_method, payment_status, razorpay_order_id, checkout_key
+      subtotal, shipping, discount, total, payment_method, payment_status, razorpay_order_id, checkout_key
     ] = values;
     if (checkout_key && [...orders.values()].some((order) => order.checkout_key === checkout_key)) {
       return { rows: [] };
@@ -129,7 +129,7 @@ function createOrderMemoryDatabase() {
     const now = new Date().toISOString();
     const order = {
       id, number, customer_id, customer_email: customer_email.trim().toLowerCase(), name, phone, address, city, pin, note,
-      items: JSON.parse(items), subtotal, shipping, discount: 0, total, payment_method, payment_status,
+      items: JSON.parse(items), subtotal, shipping, discount, total, payment_method, payment_status,
       payment_reference: null, razorpay_order_id, checkout_key, order_status: "Order Placed", created_at: now, updated_at: now,
       delivery_method: null, courier_name: null, tracking_id: null, tracking_url: null, courier_status: null,
       estimated_delivery: null, cancellation_requested: false, cancellation_request_status: null
@@ -515,7 +515,8 @@ test("UPI order details are stored and payment verification updates the persiste
     items: [{ id: "flower-keychain", name: "Flower keychain", qty: 2, unitPrice: 250 }],
     subtotal: 500,
     shipping: 29,
-    total: 529,
+    discount: 125,
+    total: 404,
     payment: "UPI"
   };
 
@@ -530,6 +531,7 @@ test("UPI order details are stored and payment verification updates the persiste
   assert.equal(saved.paymentMethod, "UPI");
   assert.equal(saved.paymentStatus, "Pending");
   assert.equal(saved.total, order.total);
+  assert.equal(saved.discount, order.discount);
   assert.deepEqual(saved.items, order.items);
   assert.equal(database.orders.get(order.number).razorpay_order_id, "order_test_123");
   assert.equal(database.events[0].status, "Order Placed");
