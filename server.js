@@ -247,6 +247,11 @@ function checkoutOrderValues(body, payment) {
   if (!Array.isArray(body?.items) || body.items.length === 0 || body.items.length > 30) {
     throw new Error("Your bag doesn't contain valid items.");
   }
+  if (body.giftWrap !== undefined && typeof body.giftWrap !== "boolean") {
+    throw new Error("Choose whether you'd like gift wrap.");
+  }
+  const giftWrap = body.giftWrap === true;
+  const giftWrapPrice = giftWrap ? 30 : 0;
   const items = body.items.map((item) => {
     const id = text(item?.id, "Product", { max: 120 });
     const product = productsById.get(id);
@@ -257,6 +262,7 @@ function checkoutOrderValues(body, payment) {
   });
   const subtotal = items.reduce((sum, item) => sum + item.qty * item.unitPrice, 0);
   const itemCount = items.reduce((sum, item) => sum + item.qty, 0);
+  if (giftWrap) items.push({ id: "gift-wrap", name: "Gift wrap", qty: 1, unitPrice: giftWrapPrice });
   const couponCode = body.couponCode ?? "";
   if (typeof couponCode !== "string") throw new Error("Choose a valid coupon.");
   const discount = calculateCouponDiscount(couponCode, subtotal, itemCount);
@@ -279,7 +285,9 @@ function checkoutOrderValues(body, payment) {
     shipping,
     couponCode,
     discount,
-    total: subtotal - discount + shipping
+    giftWrap,
+    giftWrapPrice,
+    total: subtotal - discount + shipping + giftWrapPrice
   };
 }
 

@@ -308,6 +308,13 @@ body.has-floating-checkout .toast-region{right:28px;bottom:88px;max-width:calc(1
 .place-order{width:100%;min-height:49px}
 .place-order:disabled{opacity:.55;cursor:not-allowed}
 .checkout-footnote{margin:11px 0 0;color:#948678;font-size:8px;line-height:1.7;text-align:center}
+.gift-wrap-dialog{width:min(390px,calc(100% - 32px));margin:auto;padding:34px;border:0;background:#fffdf8;color:var(--ink);box-shadow:0 20px 70px #24191238;text-align:center}
+.gift-wrap-dialog::backdrop{background:#24191280;backdrop-filter:blur(3px)}
+.gift-wrap-dialog .eyebrow{margin:0 0 9px}
+.gift-wrap-dialog h2{margin:0 0 12px;font-family:var(--serif);font-size:30px;font-weight:500}
+.gift-wrap-dialog>p:not(.eyebrow){margin:0 0 22px;color:var(--muted);font-size:11px;line-height:1.7}
+.gift-wrap-continue{width:100%}
+.gift-wrap-skip{margin-top:12px;padding:8px;border:0;background:transparent;color:var(--muted);font:inherit;font-size:10px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .order-summary{padding:20px 21px;background:#f0e9de}
 .summary-heading{display:flex;align-items:center;justify-content:space-between;padding-bottom:14px;border-bottom:1px solid #dfd5c8}
 .summary-heading h2{margin:0;font-family:var(--serif);font-size:18px;font-weight:500}
@@ -319,6 +326,9 @@ body.has-floating-checkout .toast-region{right:28px;bottom:88px;max-width:calc(1
 .checkout-line-name{display:grid;gap:5px}
 .checkout-line-name strong,.checkout-line>strong{font-size:9px}
 .checkout-line-name small{color:var(--muted);font-size:8px}
+.checkout-gift-wrap-option{display:flex;align-items:center;gap:8px;margin-top:10px;padding:8px 10px;border:1px solid #dfd5c8;background:#fbf8f2;color:var(--muted);font-size:9px;cursor:pointer}
+.checkout-gift-wrap-option[hidden]{display:none}
+.checkout-gift-wrap-option input{width:13px;height:13px;margin:0;accent-color:var(--rust);cursor:pointer}
 .summary-totals{padding-top:14px}
 .summary-totals>div{display:flex;justify-content:space-between;margin-bottom:10px;color:var(--muted);font-size:9px}
 .summary-totals strong{color:var(--ink);font-weight:600}

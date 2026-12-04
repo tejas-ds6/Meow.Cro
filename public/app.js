@@ -10,6 +10,8 @@ const formatPrice = (amount) => new Intl.NumberFormat("en-IN", {
   minimumFractionDigits: Number.isInteger(amount) ? 0 : 2
 }).format(amount);
 const orderStorageKey = "crosia-last-order";
+const giftWrapPrice = 30;
+let giftWrapSelected = new URLSearchParams(window.location.search).get("giftWrap") === "1";
 let selectedCouponCode = "";
 const browserStorage = {
   getItem(key) {
@@ -284,6 +286,13 @@ function renderCheckoutSummary() {
     document.querySelector(".summary-discount-value").textContent =
       `−${formatPrice(discount)}${selectedCouponCode ? ` · ${selectedCouponCode}` : ""}`;
   }
+  const giftWrapRow = document.querySelector(".summary-gift-wrap");
+  if (giftWrapRow) giftWrapRow.hidden = !giftWrapSelected;
+  const giftWrapOption = document.querySelector(".checkout-gift-wrap-option");
+  if (giftWrapOption) {
+    giftWrapOption.hidden = !itemCount;
+    giftWrapOption.querySelector("[data-gift-wrap-toggle]").checked = giftWrapSelected;
+  }
   if (!itemCount) {
     target.innerHTML = `<div class="checkout-empty"><span>✿</span><p>Your bag is taking a little nap.</p><a href="shop.html">Browse the little things →</a></div>`;
     document.querySelector(".place-order")?.setAttribute("disabled", "disabled");
@@ -300,7 +309,8 @@ function renderCheckoutSummary() {
   const shipping = subtotal > 599 ? 0 : 29;
   document.querySelector(".summary-subtotal").textContent = formatPrice(subtotal);
   document.querySelector(".summary-shipping").textContent = shipping === 0 ? "On us ♡" : formatPrice(shipping);
-  document.querySelector(".summary-grand-total").textContent = formatPrice(subtotal - discount + shipping);
+  document.querySelector(".summary-grand-total").textContent =
+    formatPrice(subtotal - discount + shipping + (giftWrapSelected ? giftWrapPrice : 0));
 }
 
 function addToCart(id) {
@@ -521,6 +531,7 @@ function initializeCheckout() {
       const paymentOrder = await postJson("/api/payments/razorpay/orders", {
         ...values,
         couponCode: selectedCouponCode,
+        giftWrap: giftWrapSelected,
         items: cartStore.items.map(({ id, qty }) => ({ id, qty }))
       });
       await loadRazorpayCheckout();
@@ -590,6 +601,21 @@ function initializeCheckout() {
     }
     return;
   });
+}
+
+function initializeGiftWrapPrompt() {
+  const dialog = document.createElement("dialog");
+  dialog.className = "gift-wrap-dialog";
+  dialog.setAttribute("aria-labelledby", "gift-wrap-title");
+  dialog.setAttribute("aria-describedby", "gift-wrap-description");
+  dialog.innerHTML = `
+    <p class="eyebrow">A little finishing touch</p>
+    <h2 id="gift-wrap-title">Make it <em>gift-ready?</em></h2>
+    <p id="gift-wrap-description">Add a special gift wrap to your order for ₹${giftWrapPrice}.</p>
+    <button class="button button-primary gift-wrap-continue" type="button" data-gift-wrap-choice="yes">Continue <span>→</span></button>
+    <button class="gift-wrap-skip" type="button" data-gift-wrap-choice="no">Skip gift wrap</button>
+  `;
+  document.body.append(dialog);
 }
 
 function initializeCustomRequest() {
@@ -721,6 +747,7 @@ function initializeSearch() {
 
 function initializeApp() {
   renderCart();
+  initializeGiftWrapPrompt();
   renderConfirmation();
   initializeHomePosterCarousel();
   if (document.querySelector("[data-products]")) initializeShop();
@@ -737,7 +764,35 @@ function initializeApp() {
   );
   observeReveals();
 
+  document.addEventListener("change", (event) => {
+    const giftWrapToggle = event.target.closest("[data-gift-wrap-toggle]");
+    if (!giftWrapToggle) return;
+    giftWrapSelected = giftWrapToggle.checked;
+    const checkoutUrl = new URL(window.location.href);
+    checkoutUrl.searchParams.set("giftWrap", giftWrapSelected ? "1" : "0");
+    window.history.replaceState(window.history.state, "", checkoutUrl);
+    renderCheckoutSummary();
+  });
+
   document.addEventListener("click", (event) => {
+    const giftWrapChoice = event.target.closest("[data-gift-wrap-choice]");
+    if (giftWrapChoice) {
+      giftWrapSelected = giftWrapChoice.dataset.giftWrapChoice === "yes";
+      const checkoutUrl = new URL("order.html", window.location.href);
+      checkoutUrl.searchParams.set("giftWrap", giftWrapSelected ? "1" : "0");
+      window.location.assign(checkoutUrl);
+      return;
+    }
+    const checkoutLink = event.target.closest(".checkout-link, .floating-checkout");
+    if (checkoutLink) {
+      event.preventDefault();
+      if (!cartStore.quantity()) {
+        showToast("Your bag is empty. Find a little something first.");
+        return;
+      }
+      document.querySelector(".gift-wrap-dialog")?.showModal();
+      return;
+    }
     const couponButton = event.target.closest("[data-coupon-code]");
     if (couponButton) {
       const couponCode = couponButton.dataset.couponCode;
