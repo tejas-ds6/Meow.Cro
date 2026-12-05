@@ -19,6 +19,7 @@ import { createNimbusPostService, NimbusPostError } from "./server/nimbuspost-se
 import { products } from "./public/catalog.js";
 import { calculateCouponDiscount } from "./public/checkout-coupons.js";
 import { createOrderNumber, createRazorpayService, PaymentVerificationError } from "./server/payment-service.js";
+import { applyGiftWrap } from "./server/gift-wrap.js";
 import { emailAddress, photoAttachment, text } from "./server/validation.js";
 
 const app = express();
@@ -250,9 +251,10 @@ function checkoutOrderValues(body, payment) {
   if (body.giftWrap !== undefined && typeof body.giftWrap !== "boolean") {
     throw new Error("Choose whether you'd like gift wrap.");
   }
-  const giftWrap = body.giftWrap === true;
-  const giftWrapPrice = giftWrap ? 30 : 0;
-  const items = body.items.map((item) => {
+  if (body.giftWrapProductIds !== undefined && body.giftWrap !== undefined) {
+    throw new Error("Choose gift wrap for each product.");
+  }
+  let items = body.items.map((item) => {
     const id = text(item?.id, "Product", { max: 120 });
     const product = productsById.get(id);
     if (!product) throw new Error("A product in your bag is no longer available.");
@@ -262,7 +264,10 @@ function checkoutOrderValues(body, payment) {
   });
   const subtotal = items.reduce((sum, item) => sum + item.qty * item.unitPrice, 0);
   const itemCount = items.reduce((sum, item) => sum + item.qty, 0);
-  if (giftWrap) items.push({ id: "gift-wrap", name: "Gift wrap", qty: 1, unitPrice: giftWrapPrice });
+  const giftWrapProductIds = body.giftWrapProductIds ??
+    (body.giftWrap === true ? items.map((item) => item.id) : []);
+  const giftWrap = applyGiftWrap(items, giftWrapProductIds);
+  items = giftWrap.items;
   const couponCode = body.couponCode ?? "";
   if (typeof couponCode !== "string") throw new Error("Choose a valid coupon.");
   const discount = calculateCouponDiscount(couponCode, subtotal, itemCount);
@@ -285,9 +290,9 @@ function checkoutOrderValues(body, payment) {
     shipping,
     couponCode,
     discount,
-    giftWrap,
-    giftWrapPrice,
-    total: subtotal - discount + shipping + giftWrapPrice
+    giftWrap: giftWrap.giftWrapFee > 0,
+    giftWrapFee: giftWrap.giftWrapFee,
+    total: subtotal - discount + shipping + giftWrap.giftWrapFee
   };
 }
 

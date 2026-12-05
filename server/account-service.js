@@ -1,6 +1,7 @@
 import { createHash, createHmac, randomBytes, randomInt, randomUUID, scrypt as callbackScrypt, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 import { createOrderNumber } from "./payment-service.js";
+import { giftWrapPrice } from "./gift-wrap.js";
 
 const scrypt = promisify(callbackScrypt);
 const resetLifetimeMs = 60 * 60 * 1000;
@@ -52,6 +53,9 @@ function safeOrder(row) {
     subtotal: Number(row.subtotal),
     shipping: Number(row.shipping),
     discount: Number(row.discount),
+    giftWrapFee: Array.isArray(row.items)
+      ? row.items.reduce((total, item) => total + (item.giftWrap ? Number(item.qty) * giftWrapPrice : 0), 0)
+      : 0,
     total: Number(row.total),
     paymentMethod: row.payment_method,
     paymentStatus: row.payment_status,

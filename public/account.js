@@ -1,3 +1,5 @@
+import { giftWrapPrice } from "./gift-wrap.js";
+
 import {
   clearSessionExpiry,
   observeSessionExpiry,
@@ -165,11 +167,11 @@ function renderOrderDetails(order, reviewStatuses = [], scroll = true) {
              </form>`
         : "";
       const itemDetails = canReviewItem
-        ? `<div class="detail-item detail-item-review-product">${item.image ? `<img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.name)}">` : ""}<div><strong>${escapeHtml(item.name)}</strong><small>Delivered · Quantity ${item.qty}</small></div></div>`
-        : `<div class="detail-item">${item.image ? `<img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.name)}">` : ""}<div><strong>${escapeHtml(item.name)}</strong><small>Quantity ${item.qty} · ${price(item.unitPrice)} each</small>${item.customDescription ? `<small class="order-custom-description">${escapeHtml(item.customDescription)}</small>` : ""}</div><strong>${price(item.qty * item.unitPrice)}</strong></div>`;
+        ? `<div class="detail-item detail-item-review-product">${item.image ? `<img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.name)}">` : ""}<div><strong>${escapeHtml(item.name)}</strong><small>Delivered · Quantity ${item.qty}</small>${item.giftWrap ? `<small>Gift wrapped · ${price(Number(item.qty) * giftWrapPrice)}</small>` : ""}</div></div>`
+        : `<div class="detail-item">${item.image ? `<img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.name)}">` : ""}<div><strong>${escapeHtml(item.name)}</strong><small>Quantity ${item.qty} · ${price(item.unitPrice)} each</small>${item.giftWrap ? `<small>Gift wrapped · ${price(Number(item.qty) * giftWrapPrice)}</small>` : ""}${item.customDescription ? `<small class="order-custom-description">${escapeHtml(item.customDescription)}</small>` : ""}</div><strong>${price(item.qty * item.unitPrice)}</strong></div>`;
       return `<div class="detail-item-row${canReviewItem ? " detail-item-review" : ""}">${itemDetails}${reviewAction}</div>`;
     }).join("")}</div>
-    <div class="order-detail-totals"><p>Subtotal <strong>${price(order.subtotal)}</strong></p><p>Shipping <strong>${price(order.shipping)}</strong></p>${order.discount ? `<p>Discount <strong>−${price(order.discount)}</strong></p>` : ""}<p class="grand-total">Total <strong>${price(order.total)}</strong></p></div>
+    <div class="order-detail-totals"><p>Subtotal <strong>${price(order.subtotal)}</strong></p>${order.giftWrapFee ? `<p>Gift wrap <strong>${price(order.giftWrapFee)}</strong></p>` : ""}<p>Shipping <strong>${price(order.shipping)}</strong></p>${order.discount ? `<p>Discount <strong>−${price(order.discount)}</strong></p>` : ""}<p class="grand-total">Total <strong>${price(order.total)}</strong></p></div>
     <div class="order-detail-address"><h4>Delivery address</h4><p>${escapeHtml(order.name)} · ${escapeHtml(order.phone)}<br>${escapeHtml(order.address)}, ${escapeHtml(order.city)} ${escapeHtml(order.pin)}</p><p>${escapeHtml(order.paymentMethod)} · ${escapeHtml(order.paymentStatus)}</p></div>
     ${order.cancellationRequestStatus ? `<p class="cancellation-state">Cancellation request: ${escapeHtml(order.cancellationRequestStatus)}</p>` : ""}
     ${!["Delivered", "Cancelled", "Returned"].includes(order.status) && !order.cancellationRequested ? `<form class="cancel-order-form"><input name="id" type="hidden" value="${escapeHtml(order.id)}"><label class="field">Request cancellation <textarea name="note" rows="2" maxlength="500" placeholder="Optional note for the studio"></textarea></label><button class="button button-outline" type="submit">Request cancellation</button></form>` : order.cancellationRequested ? '<p class="cancellation-state">Your cancellation request is waiting for the studio.</p>' : ""}`;

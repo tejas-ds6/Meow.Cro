@@ -1,4 +1,5 @@
 import { renderBrandedEmail } from "./email-template.js";
+import { giftWrapPrice } from "./gift-wrap.js";
 
 export async function sendPaidOrderEmails(order, emailService, studioEmail) {
   if (!emailService.configured) {
@@ -8,7 +9,13 @@ export async function sendPaidOrderEmails(order, emailService, studioEmail) {
 
   const trackingLink = order.trackingLink || "https://meowcro.in/account.html";
   const supportLink = order.supportLink || "https://meowcro.in/contact.html";
-  const items = order.items.map((item) => `- ${item.name} x ${item.qty} — ₹${item.unitPrice * item.qty}`);
+  const giftWrapFee = Number(order.giftWrapFee) || order.items.reduce(
+    (total, item) => total + (item.giftWrap ? Number(item.qty) * giftWrapPrice : 0),
+    0
+  );
+  const items = order.items.map((item) =>
+    `- ${item.name} x ${item.qty} — ₹${item.unitPrice * item.qty}${item.giftWrap ? " (gift wrapped)" : ""}`
+  );
   const customerMessage = [
     `Hi ${order.name},`,
     "",
@@ -23,6 +30,7 @@ export async function sendPaidOrderEmails(order, emailService, studioEmail) {
       ? ["", "Custom order details:", order.items[0].customDescription]
       : []),
     "",
+    giftWrapFee ? `Gift wrap: ₹${giftWrapFee}` : "",
     order.discount ? `Coupon savings: −₹${order.discount}` : "",
     `Total: ₹${order.total}`,
     `Payment method: ${order.paymentMethod || "UPI"}`,
@@ -50,6 +58,7 @@ export async function sendPaidOrderEmails(order, emailService, studioEmail) {
     ...items,
     "",
     `Subtotal: ₹${order.subtotal}`,
+    giftWrapFee ? `Gift wrap: ₹${giftWrapFee}` : "",
     order.discount ? `Coupon savings: −₹${order.discount}` : "",
     `Shipping: ${order.shipping ? `₹${order.shipping}` : "Free"}`,
     `Order total: ₹${order.total}`,

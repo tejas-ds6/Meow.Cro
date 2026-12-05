@@ -1,3 +1,5 @@
+import { giftWrapPrice } from "./gift-wrap.js";
+
 import {
   clearSessionExpiry,
   observeSessionExpiry,
@@ -125,7 +127,7 @@ function displayOrders(orders) {
   orderList.innerHTML = orders.map((order) => `<article class="account-card admin-order">
     <header class="admin-order-heading"><div><p class="eyebrow">${escapeHtml(new Date(order.createdAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }))}</p><h3>${escapeHtml(order.number)}</h3></div><span class="status-pill">${escapeHtml(order.status)}</span></header>
     <div class="admin-customer"><strong>${escapeHtml(order.name)}</strong><span>${escapeHtml(order.email)} · ${escapeHtml(order.phone)}</span><span>${escapeHtml(order.address)}, ${escapeHtml(order.city)} ${escapeHtml(order.pin)}</span></div>
-    <div class="admin-order-items">${order.items.map((item) => `<span>${escapeHtml(item.name)} × ${item.qty} · ${price(item.unitPrice * item.qty)}</span>`).join("")}</div>
+    <div class="admin-order-items">${order.items.map((item) => `<span>${escapeHtml(item.name)} × ${item.qty} · ${price(item.unitPrice * item.qty)}${item.giftWrap ? ` · gift wrap ${price(Number(item.qty) * giftWrapPrice)}` : ""}</span>`).join("")}</div>
     <p class="admin-order-payment">${escapeHtml(order.paymentMethod)} · ${escapeHtml(order.paymentStatus)} · <strong>${price(order.total)}</strong></p>
     ${order.nimbuspostLabelUrl ? `<p><a href="${escapeHtml(order.nimbuspostLabelUrl)}" target="_blank" rel="noopener noreferrer">Open NimbusPost shipping label</a></p>` : ""}
     ${order.cancellationRequested ? `<div class="cancellation-alert"><strong>Cancellation requested</strong><span>${escapeHtml(order.cancellationRequestStatus)}</span></div>` : ""}
