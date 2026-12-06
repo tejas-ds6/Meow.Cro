@@ -10,16 +10,23 @@ export const checkoutCoupons = Object.freeze([
   Object.freeze({
     code: "XMAS25",
     title: "Buy 2 items — 25% off",
-    description: "2 or more items, order above ₹400, at least one item at ₹199 or more",
+    description: "2 or more items, order of ₹398 or more, at least one item at ₹199 or more",
     percent: 25,
-    minimumSubtotal: 400,
+    minimumSubtotal: 398,
+    minimumSubtotalInclusive: true,
     minimumItems: 2,
     minimumItemPrice: 199
   })
 ]);
 
 export function couponIneligibility(coupon, subtotal, itemCount, items = []) {
-  if (subtotal <= coupon.minimumSubtotal) return `Spend over ₹${coupon.minimumSubtotal} to use this coupon.`;
+  const belowMinimum = coupon.minimumSubtotalInclusive
+    ? subtotal < coupon.minimumSubtotal
+    : subtotal <= coupon.minimumSubtotal;
+  if (belowMinimum) {
+    const requirement = coupon.minimumSubtotalInclusive ? "or more" : "over";
+    return `Spend ${requirement} ₹${coupon.minimumSubtotal} to use this coupon.`;
+  }
   if (itemCount < coupon.minimumItems) return "Add at least 2 items to use this coupon.";
   if (
     coupon.minimumItemPrice !== undefined &&
