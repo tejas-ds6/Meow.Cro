@@ -270,7 +270,7 @@ function checkoutOrderValues(body, payment) {
   items = giftWrap.items;
   const couponCode = body.couponCode ?? "";
   if (typeof couponCode !== "string") throw new Error("Choose a valid coupon.");
-  const discount = calculateCouponDiscount(couponCode, subtotal, itemCount);
+  const discount = calculateCouponDiscount(couponCode, subtotal, itemCount, items);
   const shipping = subtotal > 599 ? 0 : 29;
   const phone = validatePhone(body.phone);
   const pin = text(body.pin, "PIN code", { max: 6 });

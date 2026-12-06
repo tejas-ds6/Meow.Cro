@@ -268,14 +268,19 @@ function renderCheckoutSummary() {
   const items = cartStore.items;
   const productIds = new Set(items.map((item) => item.id));
   giftWrapProductIds = new Set([...giftWrapProductIds].filter((id) => productIds.has(id)));
+  const couponItems = items.map((item) => ({
+    id: item.id,
+    qty: item.qty,
+    unitPrice: getProduct(item.id)?.price
+  }));
   const subtotal = cartStore.total();
   const itemCount = cartStore.quantity();
   const selectedCoupon = checkoutCoupons.find((coupon) => coupon.code === selectedCouponCode);
-  if (selectedCoupon && couponIneligibility(selectedCoupon, subtotal, itemCount)) {
+  if (selectedCoupon && couponIneligibility(selectedCoupon, subtotal, itemCount, couponItems)) {
     selectedCouponCode = "";
   }
   const discount = selectedCouponCode
-    ? calculateCouponDiscount(selectedCouponCode, subtotal, itemCount)
+    ? calculateCouponDiscount(selectedCouponCode, subtotal, itemCount, couponItems)
     : 0;
   const giftWrapFee = items.reduce(
     (total, item) => total + (giftWrapProductIds.has(item.id) ? item.qty * giftWrapPrice : 0),
@@ -290,7 +295,7 @@ function renderCheckoutSummary() {
   if (couponOptions) {
     couponOptions.innerHTML = checkoutCoupons.map((coupon) => {
       const selected = coupon.code === selectedCouponCode;
-      const reason = couponIneligibility(coupon, subtotal, itemCount);
+      const reason = couponIneligibility(coupon, subtotal, itemCount, couponItems);
       const status = selected ? `Applied · Save ${formatPrice(discount)}` : reason || coupon.description;
       const buttonText = selected ? "Remove" : reason ? "Not eligible" : "Apply";
       return `<article class="coupon-option${selected ? " coupon-option-applied" : ""}"><div><strong>${coupon.title}</strong><span class="coupon-code">${coupon.code}</span><small>${status}</small></div><button type="button" data-coupon-code="${coupon.code}"${reason && !selected ? " disabled" : ""}>${buttonText}</button></article>`;
